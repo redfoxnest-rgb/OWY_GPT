@@ -9,15 +9,18 @@ function drawOrigin(){
  return pool[Math.floor(Math.random()*pool.length)];
 }
 function fresh(origin){
- return {origin:origin.id,event:'birth',stats:Object.fromEntries(stats.map(k=>[k,2])),styles:[],flags:[],job:'',log:[]};
+ return {origin:origin.id,event:'birth',health:initialHealth,stats:Object.fromEntries(stats.map(k=>[k,2])),styles:[],flags:[],job:'',log:[]};
 }
 function load(){
- try{const s=JSON.parse(localStorage.getItem(saveKey));if(s && origins.some(o=>o.id===s.origin)&&events.some(e=>e.id===s.event)&&Array.isArray(s.log)&&Array.isArray(s.styles)&&Array.isArray(s.flags)&&s.stats)return s;}catch{}
+ try{const s=JSON.parse(localStorage.getItem(saveKey));if(s && origins.some(o=>o.id===s.origin)&&events.some(e=>e.id===s.event)&&Array.isArray(s.log)&&Array.isArray(s.styles)&&Array.isArray(s.flags)&&s.stats){
+  if(!Number.isFinite(s.health)) s.health=s.event==='end'?0:initialHealth;
+  return s;
+ }}catch{}
  return fresh(drawOrigin());
 }
 let state=load();
 function profile(){return origins.find(o=>o.id===state.origin)}
-function scene(){return ordered.find(e=>e.id===state.event)}
+function scene(){return state.earlyEnd || ordered.find(e=>e.id===state.event)}
 function eligible(e){
  const w=e.when||{};
  return (!w.origin||state.origin===w.origin)&&(!w.flag||state.flags.includes(w.flag))&&(!w.job||state.job===w.job)&&(!w.style||state.styles.includes(w.style));
@@ -38,12 +41,16 @@ function el(tag,txt='',cls=''){
 }
 function choose(option){
  const e=scene();
+ if(e.end) return;
  state.log.push({age:e.age,title:fill(e.title),choice:option.label,note:option.note||''});
  if(option.style)state.styles.push(option.style);
  if(option.gain)state.stats[option.gain]++;
  if(option.flag)state.flags.push(option.flag);
  if(option.job)state.job=option.job;
- state.event=ordered.slice(ordered.indexOf(e)+1).find(eligible).id;
+ const next=ordered.slice(ordered.indexOf(e)+1).find(eligible);
+ advanceHealth(state,profile().area,e.age,next.age);
+ state.event=next.id;
+ if(next.end && !state.earlyEnd) state.health=0;
  render();$('story').focus({preventScroll:true});
 }
 function row(label,value){const d=el('div','','row');d.append(el('span',label),el('b',value));return d}
@@ -52,14 +59,15 @@ function render(){
  const landscape=landscapes[o.area] || landscapes.city;
  const picture=$('landscape');
  picture.src=landscape.image; picture.alt=landscape.description; $('district').textContent=landscape.caption;
- const meta=el('div','','meta');meta.append(el('span',e.age+' 歳','age'),el('span',e.phase),el('i'),el('span','LIFE / '+String(state.log.length+1).padStart(2,'0'),'minor'));
+ const meta=el('div','','meta');meta.append(el('span',e.age+' 歳','age'),el('span',e.phase),el('i'),el('span','LIFE / '+String(state.log.filter(entry=>!entry.healthRecord).length+1).padStart(2,'0'),'minor'));
  s.append(meta,el('h2',fill(e.title)),el('p',fill(e.body)));
+ if(state.healthNotice && !e.end) s.append(el('p',state.healthNotice,'health-note'));
  const box=el('div','','choices');
  function button(label,detail,action){const b=el('button'),txt=el('span',label);if(detail)txt.append(el('small',detail));const a=el('span','→','arrow');a.ariaHidden='true';b.append(txt,a);b.onclick=action;box.append(b)}
  for(const op of choices(e))button(op.label,op.detail,()=>choose(op));
  if(e.end){button('生涯の年表を読む','',showLog);button('同じ出自でもう一度','',()=>reset(o))}
  s.append(box);
- const f=$('file');f.replaceChildren(row('年齢',e.age+' 歳'),row('出身',o.area==='abroad'?'北米連合':areas.find(a=>a[0]===o.area)[2]+'エリア'),row('職業',state.job||'未就業'),row('顔なじみ',o.contact));
+ const f=$('file');f.replaceChildren(row('年齢',e.age+' 歳'),row('健康',state.health+' / 100'+(e.end?'（生涯終了）':'')),row('出身',o.area==='abroad'?'北米連合':areas.find(a=>a[0]===o.area)[2]+'エリア'),row('職業',state.job||'未就業'),row('顔なじみ',o.contact));
  const slots=el('div','','slots');for(let i=0;i<3;i++)slots.append(el('span',state.styles[i]||'未定',state.styles[i]?'slot':'slot empty'));
  f.append(el('div','スタイル','sectionname'),slots,el('div','能力値','sectionname'));
  const g=el('div','','statgrid');for(const k of stats){const d=el('div');d.append(el('span',k),el('b',String(state.stats[k]).padStart(2,'0'),'meter'));g.append(d)}f.append(g);
