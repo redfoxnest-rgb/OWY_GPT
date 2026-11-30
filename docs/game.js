@@ -26,7 +26,10 @@ function offers(){return jobs.filter(j=>(!j.style||state.styles.includes(j.style
 function choices(e){return e.jobs?offers().map(j=>({label:j.name,detail:j.detail,job:j.name})):e.options||[]}
 function fill(str){
  const o=profile(), flags=state.flags;
- const legacy=flags.includes('press')?'局の電話番は今も交代制だ。机の端には、あなたが作った最初の当番表が貼ってある。':flags.includes('letter')?'遺された葉書の束の最後には、「帰る場所をくれてありがとう」とある。':flags.includes('stage')?'あの晩おじぎを返した子が、今夜は舞台で新しい幕を引く。':'あの声を分けてもらった常連の家から、夕飯どきには祭の音がこぼれる。';
+ let legacy=flags.includes('press')?'局の電話番は今も交代制だ。机の端には、あなたが作った最初の当番表が貼ってある。':flags.includes('letter')?'遺された葉書の束の最後には、「帰る場所をくれてありがとう」とある。':flags.includes('stage')?'あの晩おじぎを返した子が、今夜は舞台で新しい幕を引く。':'あの声を分けてもらった常連の家から、夕飯どきには祭の音がこぼれる。';
+ if(flags.includes('lamp') && !flags.includes('act')) legacy='あなたから工具を受け取った子は、いつも帰り道の明かりを最後に消す。';
+ if(flags.includes('supper')) legacy+=' 夜勤明け、誰かのポケットで「ごはん、食べた？」とあなたの声がする。';
+ if(flags.includes('greeting')) legacy+=' あなたに教わった握手を、その若者は自分の子にも教えた。';
  const vars={...o,origin:o.name,job:state.job,jobLater:jobs.find(j=>j.name===state.job)?.later,legacy};
  return str.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??'');
 }
@@ -46,6 +49,9 @@ function choose(option){
 function row(label,value){const d=el('div','','row');d.append(el('span',label),el('b',value));return d}
 function render(){
  const e=scene(),o=profile(),s=$('story');s.tabIndex=-1;s.replaceChildren();
+ const landscape=landscapes[o.area] || landscapes.city;
+ const picture=$('landscape');
+ picture.src=landscape.image; picture.alt=landscape.description; $('district').textContent=landscape.caption;
  const meta=el('div','','meta');meta.append(el('span',e.age+' 歳','age'),el('span',e.phase),el('i'),el('span','LIFE / '+String(state.log.length+1).padStart(2,'0'),'minor'));
  s.append(meta,el('h2',fill(e.title)),el('p',fill(e.body)));
  const box=el('div','','choices');
@@ -71,4 +77,8 @@ function reset(origin){
  const body=popup('新しい人生を始めますか');body.append(el('p','いまの人生と年表は、新しい記録に置き換わります。'));const b=el('button','新しい記録を始める','go');b.onclick=begin;body.append(b)
 }
 $('close').onclick=()=>$('dialog').close();$('journal').onclick=showLog;$('life').onclick=()=>window.scrollTo(0,0);
-$('diner').onclick=()=>reset(origins.find(o=>o.id==='diner'));$('random').onclick=()=>reset();render();
+for (const o of origins) {
+ const opt=el('option',areas.find(a=>a[0]===o.area)[2]+' ｜ '+o.name);
+ opt.value=o.id; $('trial-origin').append(opt);
+}
+$('diner').onclick=()=>reset(origins.find(o=>o.id===$('trial-origin').value));$('random').onclick=()=>reset();render();
