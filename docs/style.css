@@ -3,3 +3,10 @@
 .controls label{display:block;margin-top:8px;font-size:12px;color:var(--muted)}.controls select{width:100%;margin:4px 0 8px;padding:8px;background:#fffef6;color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13px}
 
 article .health-note{margin-top:12px;padding:7px 10px;border-left:3px solid #72958b;background:#edf2ea;color:#38544f;font-size:13px;line-height:1.65}
+.sheet-link{display:block;width:100%;border:1px solid #aec3b8;background:#eaf0e6;font-size:13px;padding:8px;margin-top:12px}
+.sheet-link:hover{background:#d8e5d9}
+.controls .trial{display:flex;align-items:center;gap:6px;margin:6px 0 10px}
+.trial input{width:16px;height:16px;accent-color:#233f40}
+#story{scroll-margin-top:12px}
+#story:focus{outline:none}
+#dialogbody .row span{flex-shrink:0}

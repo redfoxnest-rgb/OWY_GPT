@@ -1,5 +1,7 @@
 // 表示名はここで編集します。キーはセーブとイベントの共通IDです。
 const dictionary = {
+ clerkName: {original:'ミツ',neutral:'ヒナ'},
+ boatName: {original:'夕凪丸',neutral:'夕映え丸'},
  author: {"original":"鈴吹太郎","neutral":"鈴吹太郎"},
  publisher: {"original":"F.E.A.R.","neutral":"F.E.A.R."},
  chassis: {"original":"義体","neutral":"人工身体"},

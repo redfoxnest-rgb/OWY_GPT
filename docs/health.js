@@ -41,11 +41,12 @@ function advanceHealth(life, area, fromAge, toAge, random = Math.random) {
   if (age <= fromAge || age > toAge) continue;
   const roll = random();
   const before = life.health;
-  const sudden = roll < district.sudden;
+  const sudden = !life.protected && roll < district.sudden;
   const setback = roll < district.sudden + district.setback;
   const aging = age >= 66 ? 6 : 0;
   const next = setback ? before - district.damage - aging : before + district.recovery - aging;
   life.health = sudden ? 0 : boundHealth(next);
+  if (life.protected) life.health=Math.max(1,life.health);
   if (life.health === 0) {
    const lastChoice = life.log.findLast(entry => !entry.healthRecord && entry.age > 0);
    const keepsake = lastChoice
